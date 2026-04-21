@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SES Reserves — Burgerreserves Platform</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --navy: #0B1F3A;
+    --navy-mid: #152E52;
+    --navy-light: #1E3F6B;
+    --blue: #2563EB;
+    --blue-light: #3B82F6;
+    --teal: #0D9488;
+    --teal-light: #14B8A6;
+    --amber: #D97706;
+    --amber-light: #F59E0B;
+    --red: #DC2626;
+    --red-light: #EF4444;
+    --white: #FFFFFF;
+    --off: #F8FAFC;
+    --muted: #94A3B8;
+    --border: rgba(255,255,255,0.08);
+    --card: rgba(255,255,255,0.05);
+    --card-hover: rgba(255,255,255,0.09);
+    --health: #10B981;
+    --logistics: #2563EB;
+    --it: #8B5CF6;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: #0A1628;
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .phone-frame {
+    width: 390px;
+    height: 844px;
+    background: var(--navy);
+    border-radius: 44px;
+    border: 1px solid rgba(255,255,255,0.12);
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 40px 120px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+
+  .screen { display: none; height: 100%; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* STATUS BAR */
+  .status-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 24px 6px;
+    font-size: 12px; font-weight: 500; color: var(--white);
+    flex-shrink: 0;
+  }
+  .status-icons { display: flex; gap: 6px; align-items: center; }
+  .notch {
+    width: 120px; height: 34px;
+    background: #000;
+    border-radius: 0 0 20px 20px;
+    margin: 0 auto;
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  }
+
+  /* SCROLL AREA */
+  .scroll-area {
+    flex: 1; overflow-y: auto; padding: 0 20px 100px;
+    scrollbar-width: none;
+  }
+  .scroll-area::-webkit-scrollbar { display: none; }
+
+  /* NAV BAR */
+  .nav-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(11,31,58,0.96);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-around; align-items: center;
+    padding: 12px 0 24px;
+    z-index: 100;
+  }
+  .nav-item {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; padding: 4px 16px;
+    border-radius: 12px; transition: all 0.2s;
+  }
+  .nav-item.active { background: rgba(37,99,235,0.15); }
+  .nav-icon { font-size: 20px; }
+  .nav-label { font-size: 10px; font-weight: 500; color: var(--muted); }
+  .nav-item.active .nav-label { color: var(--blue-light); }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    transition: background 0.2s;
+    cursor: pointer;
+  }
+  .card:hover { background: var(--card-hover); }
+  .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+
+  /* PILLS */
+  .pill {
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pill.health { background: rgba(16,185,129,0.15); color: #34D399; }
+  .pill.logistics { background: rgba(37,99,235,0.15); color: #60A5FA; }
+  .pill.it { background: rgba(139,92,246,0.15); color: #A78BFA; }
+  .pill.all { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .pill.urgent { background: rgba(239,68,68,0.15); color: #F87171; }
+  .pill.active-status { background: rgba(16,185,129,0.15); color: #34D399; }
+  .pill.standby { background: rgba(245,158,11,0.15); color: #FCD34D; }
+
+  /* SECTION HEADERS */
+  .section-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 24px 0 12px;
+  }
+  .section-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+  .section-link { font-size: 12px; color: var(--blue-light); cursor: pointer; }
+
+  /* HERO / ALERT BANNER */
+  .alert-banner {
+    background: linear-gradient(135deg, #7C1D1D 0%, #991B1B 100%);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .alert-banner::before {
+    content: '';
+    position: absolute; top: -20px; right: -20px;
+    width: 80px; height: 80px;
+    background: rgba(239,68,68,0.15);
+    border-radius: 50%;
+  }
+  .alert-title { font-size: 15px; font-weight: 600; color: #FECACA; margin-bottom: 4px; }
+  .alert-body { font-size: 13px; color: #FCA5A5; line-height: 1.5; }
+  .alert-btn {
+    margin-top: 12px;
+    background: #EF4444;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-size: 13px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  /* STATUS CARD */
+  .status-card {
+    background: linear-gradient(135deg, var(--navy-mid), var(--navy-light));
+    border: 1px solid rgba(37,99,235,0.2);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .status-name { font-size: 18px; font-weight: 600; color: var(--white); margin-bottom: 2px; }
+  .status-role { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .status-item { background: rgba(0,0,0,0.2); border-radius: 10px; padding: 10px; }
+  .status-item-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+  .status-item-value { font-size: 14px; font-weight: 600; color: var(--white); }
+
+  /* AVAILABILITY TOGGLE */
+  .avail-row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .avail-label { font-size: 13px; color: var(--white); font-weight: 500; }
+  .toggle {
+    width: 48px; height: 26px;
+    background: var(--health);
+    border-radius: 13px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute; top: 3px; left: 3px;
+    width: 20px; height: 20px;
+    background: white; border-radius: 50%;
+    transition: left 0.3s;
+  }
+  .toggle.off { background: #374151; }
+  .toggle.off::after { left: calc(100% - 23px); }
+
+  /* MESSAGE ITEMS */
+  .msg-item { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .msg-item:last-child { border-bottom: none; }
+  .msg-avatar {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .msg-avatar.ses { background: linear-gradient(135deg, #1E3F6B, #2563EB); }
+  .msg-avatar.alert { background: linear-gradient(135deg, #7C1D1D, #EF4444); }
+  .msg-avatar.info { background: linear-gradient(135deg, #134E4A, #0D9488); }
+  .msg-content { flex: 1; min-width: 0; }
+  .msg-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 3px; }
+  .msg-sender { font-size: 13px; font-weight: 600; color: var(--white); }
+  .msg-time { font-size: 11px; color: var(--muted); }
+  .msg-preview { font-size: 12px; color: var(--muted); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg-unread { width: 8px; height: 8px; background: var(--blue-light); border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+
+  /* PROGRESS BAR */
+  .progress-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; margin-top: 8px; }
+  .progress-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+
+  /* BUTTONS */
+  .btn {
+    border: none; border-radius: 12px;
+    padding: 13px 20px; font-size: 14px; font-weight: 600;
+    font-family: 'DM Sans', sans-serif;
+    cursor: pointer; transition: all 0.2s;
+    width: 100%; margin-bottom: 8px;
+  }
+  .btn-primary { background: var(--blue); color: white; }
+  .btn-primary:hover { background: var(--blue-light); }
+  .btn-secondary { background: var(--card); color: var(--white); border: 1px solid var(--border); }
+  .btn-teal { background: var(--teal); color: white; }
+  .btn-danger { background: var(--red); color: white; }
+
+  /* INPUT */
+  .input {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 14px; color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    width: 100%; outline: none;
+    margin-bottom: 12px;
+  }
+  .input::placeholder { color: var(--muted); }
+  .input:focus { border-color: var(--blue-light); }
+
+  /* TEXT UTILITIES */
+  .h1 { font-size: 24px; font-weight: 600; color: var(--white); }
+  .h2 { font-size: 18px; font-weight: 600; color: var(--white); }
+  .h3 { font-size: 15px; font-weight: 600; color: var(--white); }
+  .body { font-size: 14px; color: var(--muted); line-height: 1.6; }
+  .mono { font-family: 'DM Mono', monospace; }
+  .text-white { color: var(--white); }
+  .text-muted { color: var(--muted); }
+  .text-health { color: #34D399; }
+  .text-logistics { color: #60A5FA; }
+  .text-it { color: #A78BFA; }
+
+  /* DIVIDER */
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+
+  /* DOMAIN BADGES */
+  .domain-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .domain-badge {
+    flex: 1; min-width: 80px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .domain-badge.selected { border-color: var(--blue-light); background: rgba(37,99,235,0.12); }
+  .domain-badge-icon { font-size: 22px; margin-bottom: 4px; }
+  .domain-badge-label { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+  /* ACTIVATION SCREEN */
+  .activation-overlay {
+    background: linear-gradient(180deg, #1A0505 0%, #0B1F3A 100%);
+    height: 100%;
+  }
+  .activation-header {
+    padding: 60px 24px 24px;
+    text-align: center;
+  }
+  .activation-pulse {
+    width: 80px; height: 80px;
+    background: rgba(239,68,68,0.2);
+    border-radius: 50%;
+    margin: 0 auto 20px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    animation: pulse 2s infinite;
+  }
+  .activation-pulse::after {
+    content: '';
+    position: absolute;
+    width: 100%; height: 100%;
+    background: rgba(239,68,68,0.15);
+    border-radius: 50%;
+    animation: pulse-ring 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+  @keyframes pulse-ring { 0%{transform:scale(1);opacity:1} 100%{transform:scale(1.5);opacity:0} }
+  .activation-icon { font-size: 36px; position: relative; z-index: 1; }
+
+  /* PROFILE ITEMS */
+  .profile-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .profile-item:last-child { border-bottom: none; }
+  .profile-item-left { display: flex; align-items: center; gap: 12px; }
+  .profile-item-icon {
+    width: 36px; height: 36px;
+    background: var(--card);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .profile-item-text { font-size: 14px; color: var(--white); font-weight: 500; }
+  .profile-item-sub { font-size: 12px; color: var(--muted); }
+  .chevron { color: var(--muted); font-size: 12px; }
+
+  /* STAT ROW */
+  .stat-row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .stat-card {
+    flex: 1;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-value { font-size: 22px; font-weight: 600; color: var(--white); }
+  .stat-label { font-size: 10px; color: var(--muted); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* SES HEADER */
+  .ses-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0 20px;
+  }
+  .ses-logo { font-size: 20px; font-weight: 700; color: var(--white); letter-spacing: -0.5px; }
+  .ses-logo span { color: var(--blue-light); }
+  .header-icons { display: flex; gap: 12px; align-items: center; }
+  .icon-btn {
+    width: 36px; height: 36px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; cursor: pointer;
+    position: relative;
+  }
+  .badge-dot {
+    position: absolute; top: -3px; right: -3px;
+    width: 10px; height: 10px;
+    background: var(--red);
+    border-radius: 50%;
+    border: 2px solid var(--navy);
+  }
+
+  /* CHAT SCREEN */
+  .chat-header {
+    padding: 50px 20px 16px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .back-btn { font-size: 20px; cursor: pointer; color: var(--blue-light); }
+  .chat-avatar {
+    width: 38px; height: 38px;
+    background: linear-gradient(135deg, #1E3F6B, #2563EB);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .chat-info { flex: 1; }
+  .chat-name { font-size: 15px; font-weight: 600; color: var(--white); }
+  .chat-status-text { font-size: 11px; color: var(--health); }
+  .messages-area { flex: 1; overflow-y: auto; padding: 16px 20px; scrollbar-width: none; }
+  .messages-area::-webkit-scrollbar { display: none; }
+  .message-bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 13px; line-height: 1.5;
+    margin-bottom: 8px;
+  }
+  .bubble-ses {
+    background: rgba(37,99,235,0.2);
+    border: 1px solid rgba(37,99,235,0.2);
+    color: var(--white);
+    border-radius: 16px 16px 16px 4px;
+  }
+  .bubble-user {
+    background: var(--blue);
+    color: white;
+    border-radius: 16px 16px 4px 16px;
+    margin-left: auto;
+  }
+  .bubble-time { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+  .bubble-time.right { text-align: right; }
+  .chat-input-row {
+    padding: 12px 16px 28px;
+    display: flex; gap: 10px; align-items: center;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .chat-input-row .input { margin-bottom: 0; flex: 1; }
+  .send-btn {
+    width: 42px; height: 42px;
+    background: var(--blue);
+    border-radius: 12px;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* FADE IN */
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .screen.active { animation: fadeIn 0.25s ease; }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <div class="notch"></div>
+
+  <!-- ═══════════════════════════════ HOME SCREEN ═══════════════════════════════ -->
+  <div class="screen active" id="screen-home">
+    <div class="status-bar">
+      <span>09:41</span>
+      <div class="status-icons">
+        <span>●●●</span>
+        <span>WiFi</span>
+        <span>🔋</span>
+      </div>
+    </div>
+    <div class="scroll-area" style="padding-top: 4px;">
+
+      <div class="ses-header">
+        <div class="ses-logo">SES<span>Reserve</span></div>
+        <div class="header-icons">
+          <div class="icon-btn" onclick="showScreen('screen-messages')">
+            🔔
+            <div class="badge-dot"></div>
+          </div>
+          <div class="icon-btn" onclick="showScreen('screen-profile')">👤</div>
+        </div>
+      </div>
+
+      <!-- ACTIVATION ALERT -->
+      <div class="alert-banner" onclick="showScreen('screen-activation')">
+        <div class="pill urgent" style="margin-bottom: 8px;">🔴 Actieve oproep</div>
+        <div class="alert-title">Logistieke inzet gevraagd</div>
+        <div class="alert-body">Regio Amsterdam-Amstelland zoekt 12 logistieke reservisten voor spoedcoördinatie. Start: morgen 08:00.</div>
+        <button class="alert-btn">Bekijk oproep →</button>
+      </div>
+
+      <!-- MY STATUS -->
+      <div class="status-card">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <div class="status-name">Goedemorgen, Ard</div>
+            <div class="status-role">Logistiek Reservist · SES</div>
+          </div>
+          <span class="pill logistics">Logistiek</span>
+        </div>
+        <div class="status-grid">
+          <div class="status-item">
+            <div class="status-item-label">Beschikbaarheid</div>
+            <div class="status-item-value text-health">Beschikbaar</div>
+          </div>
+          <div class="status-item">
+            <div class="status-item-label">Inzetten dit jaar</div>
+            <div class="status-item-value">3</div>
+          </div>
+          <div class="status-item">
+            <div class="status-item-label">Regio</div>
+            <div class="status-item-value">Amsterdam</div>
+          </div>
+          <div class="status-item">
+            <div class="status-item-label">Reservist since</div>
+            <div class="status-item-value">2024</div>
+          </div>
+        </div>
+        <div class="avail-row">
+          <div class="avail-label">Beschikbaar voor inzet</div>
+          <div class="toggle" id="avail-toggle" onclick="toggleAvail()"></div>
+        </div>
+      </div>
+
+      <!-- DOMAINS -->
+      <div class="section-header">
+        <span class="section-title">Reservekorpsen</span>
+        <span class="section-link" onclick="showScreen('screen-reserves')">Zie alle →</span>
+      </div>
+      <div class="domain-row">
+        <div class="domain-badge" onclick="showScreen('screen-reserves')">
+          <div class="domain-badge-icon">🏥</div>
+          <div class="domain-badge-label">Zorg</div>
+          <div style="font-size: 11px; color: var(--health); font-weight: 600; margin-top: 2px;">5.214</div>
+        </div>
+        <div class="domain-badge selected" onclick="showScreen('screen-reserves')">
+          <div class="domain-badge-icon">🚚</div>
+          <div class="domain-badge-label">Logistiek</div>
+          <div style="font-size: 11px; color: var(--blue-light); font-weight: 600; margin-top: 2px;">847</div>
+        </div>
+        <div class="domain-badge" onclick="showScreen('screen-reserves')">
+          <div class="domain-badge-icon">💻</div>
+          <div class="domain-badge-label">IT & Cyber</div>
+          <div style="font-size: 11px; color: var(--it); font-weight: 600; margin-top: 2px;">1.203</div>
+        </div>
+      </div>
+
+      <!-- LATEST MESSAGES -->
+      <div class="section-header">
+        <span class="section-title">Berichten</span>
+        <span class="section-link" onclick="showScreen('screen-messages')">Alles →</span>
+      </div>
+      <div class="card" style="padding: 4px 12px;" onclick="showScreen('screen-chat')">
+        <div class="msg-item">
+          <div class="msg-avatar ses">🏛️</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">SES Coördinatie</span>
+              <span class="msg-time">09:12</span>
+            </div>
+            <div class="msg-preview">Nieuwe trainingsmodule beschikbaar: Crisislogistiek 2025</div>
+          </div>
+          <div class="msg-unread"></div>
+        </div>
+        <div class="msg-item">
+          <div class="msg-avatar alert">⚠️</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">Oproepcentrum</span>
+              <span class="msg-time">08:45</span>
+            </div>
+            <div class="msg-preview">Dringende oproep — Amsterdam regio — zie details</div>
+          </div>
+          <div class="msg-unread"></div>
+        </div>
+        <div class="msg-item">
+          <div class="msg-avatar info">📋</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">SES Opleiding</span>
+              <span class="msg-time">Gisteren</span>
+            </div>
+            <div class="msg-preview">Herinnering: jaarlijkse BHV-herregistratie verloopt 30 april</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- UPCOMING -->
+      <div class="section-header">
+        <span class="section-title">Komende activiteiten</span>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="h3" style="font-size: 14px;">Oefening: Ketencoördinatie</div>
+            <div class="body" style="font-size: 12px; margin-top: 2px;">Logistieke reserve · Amsterdam Noord</div>
+          </div>
+          <span class="pill logistics">15 apr</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: 68%; background: var(--blue-light);"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 6px;">
+          <span style="font-size: 11px; color: var(--muted);">17/25 deelnemers</span>
+          <span style="font-size: 11px; color: var(--blue-light); cursor: pointer;">Aanmelden →</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="h3" style="font-size: 14px;">Training: HNS Basismodule</div>
+            <div class="body" style="font-size: 12px; margin-top: 2px;">Zorg + Logistiek · Online</div>
+          </div>
+          <span class="pill all">22 apr</span>
+        </div>
+      </div>
+
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item active" onclick="showScreen('screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="showScreen('screen-reserves')"><div class="nav-icon">👥</div><div class="nav-label">Reserves</div></div>
+      <div class="nav-item" onclick="showScreen('screen-messages')"><div class="nav-icon">💬</div><div class="nav-label">Berichten</div></div>
+      <div class="nav-item" onclick="showScreen('screen-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profiel</div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ RESERVES SCREEN ═══════════════════════════ -->
+  <div class="screen" id="screen-reserves">
+    <div class="status-bar"><span>09:41</span><div class="status-icons"><span>●●●</span><span>🔋</span></div></div>
+    <div class="scroll-area" style="padding-top: 4px;">
+      <div class="ses-header">
+        <div class="h1" style="font-size: 20px;">Reservekorpsen</div>
+        <div class="icon-btn">🔍</div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-value">7.264</div>
+          <div class="stat-label">Totaal actief</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">4.812</div>
+          <div class="stat-label">Beschikbaar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">38</div>
+          <div class="stat-label">In inzet</div>
+        </div>
+      </div>
+
+      <!-- ZORG -->
+      <div class="section-header"><span class="section-title">🏥 Nationale Zorgreserve</span></div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="h3">Zorgprofessionals</div>
+            <div class="body" style="font-size: 12px;">Verpleegkundigen · Artsen · Paramedici</div>
+          </div>
+          <span class="pill health">5.214 actief</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: 82%; background: var(--health);"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 6px;">
+          <span style="font-size: 11px; color: var(--muted);">82% beschikbaarheid</span>
+          <span style="font-size: 11px; color: var(--health);">● Operationeel</span>
+        </div>
+        <div class="divider"></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <span class="pill health">Verpleging 2.840</span>
+          <span class="pill health">Artsen 890</span>
+          <span class="pill health">Apothekers 312</span>
+        </div>
+      </div>
+
+      <!-- LOGISTIEK -->
+      <div class="section-header"><span class="section-title">🚚 Logistieke Reserve</span></div>
+      <div class="card" style="border-color: rgba(37,99,235,0.3);">
+        <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 8px;">
+          <span class="pill standby">⚠️ In opbouw</span>
+          <span style="font-size: 11px; color: var(--muted);">Pilotfase 2024–2025</span>
+        </div>
+        <div class="card-header" style="margin-bottom: 6px;">
+          <div>
+            <div class="h3">Transport & Distributie</div>
+            <div class="body" style="font-size: 12px;">Wagenparkbeheer · Supply chain · HNS</div>
+          </div>
+          <span class="pill logistics">847 actief</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: 34%; background: var(--blue-light);"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 6px;">
+          <span style="font-size: 11px; color: var(--muted);">Doelstelling: 2.500</span>
+          <span style="font-size: 11px; color: var(--amber);">34% behaald</span>
+        </div>
+        <div class="divider"></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <span class="pill logistics">3PL 280</span>
+          <span class="pill logistics">Transport 340</span>
+          <span class="pill logistics">Coördinatie 227</span>
+        </div>
+        <button class="btn btn-primary" style="margin-top: 14px;" onclick="showScreen('screen-home')">Word logistiek reservist →</button>
+      </div>
+
+      <!-- IT -->
+      <div class="section-header"><span class="section-title">💻 IT & Cyber Reserve</span></div>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="h3">Digitale Weerbaarheid</div>
+            <div class="body" style="font-size: 12px;">Cybersecurity · Netwerken · Datacentra</div>
+          </div>
+          <span class="pill it">1.203 actief</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width: 60%; background: #8B5CF6;"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 6px;">
+          <span style="font-size: 11px; color: var(--muted);">60% van doelstelling</span>
+          <span style="font-size: 11px; color: #A78BFA;">● Groeiend</span>
+        </div>
+        <div class="divider"></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <span class="pill it">Cyber 520</span>
+          <span class="pill it">Netwerk 380</span>
+          <span class="pill it">Data 303</span>
+        </div>
+      </div>
+
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="showScreen('screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item active"><div class="nav-icon">👥</div><div class="nav-label">Reserves</div></div>
+      <div class="nav-item" onclick="showScreen('screen-messages')"><div class="nav-icon">💬</div><div class="nav-label">Berichten</div></div>
+      <div class="nav-item" onclick="showScreen('screen-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profiel</div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ MESSAGES SCREEN ═══════════════════════════ -->
+  <div class="screen" id="screen-messages">
+    <div class="status-bar"><span>09:41</span><div class="status-icons"><span>●●●</span><span>🔋</span></div></div>
+    <div class="scroll-area" style="padding-top: 4px;">
+      <div class="ses-header">
+        <div class="h1" style="font-size: 20px;">Berichten</div>
+        <div class="icon-btn">✏️</div>
+      </div>
+
+      <input class="input" placeholder="🔍 Zoek berichten..." style="margin-bottom: 16px;">
+
+      <div class="section-header"><span class="section-title">📢 Broadcasts van SES</span></div>
+      <div class="card" style="padding: 4px 12px;" onclick="showScreen('screen-chat')">
+        <div class="msg-item">
+          <div class="msg-avatar alert">🚨</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">Oproepcentrum SES</span>
+              <span class="msg-time">08:45</span>
+            </div>
+            <div class="msg-preview">🔴 DRINGEND — Logistieke inzet Amsterdam-Amstelland</div>
+          </div>
+          <div class="msg-unread"></div>
+        </div>
+        <div class="msg-item">
+          <div class="msg-avatar ses">🏛️</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">SES Coördinatie</span>
+              <span class="msg-time">09:12</span>
+            </div>
+            <div class="msg-preview">Nieuwe trainingsmodule: Crisislogistiek 2025 nu beschikbaar</div>
+          </div>
+          <div class="msg-unread"></div>
+        </div>
+        <div class="msg-item">
+          <div class="msg-avatar info">📣</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">SES Landelijk</span>
+              <span class="msg-time">Gisteren</span>
+            </div>
+            <div class="msg-preview">Resultaten oefening Ketencoördinatie Noord-Holland gepubliceerd</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header"><span class="section-title">👥 Groepsgesprekken</span></div>
+      <div class="card" style="padding: 4px 12px;" onclick="showScreen('screen-chat')">
+        <div class="msg-item">
+          <div class="msg-avatar" style="background: linear-gradient(135deg, #134E4A, #0D9488); font-size:16px;">🚚</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">Logistiek Reservisten Amsterdam</span>
+              <span class="msg-time">10:02</span>
+            </div>
+            <div class="msg-preview">Jan: "Wie kan morgen vroeg de sleuteloverdracht doen?"</div>
+          </div>
+          <div style="background: var(--blue); color: white; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px;">3</div>
+        </div>
+        <div class="msg-item">
+          <div class="msg-avatar" style="background: linear-gradient(135deg, #4C1D95, #8B5CF6); font-size:16px;">💻</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">IT Reserve Nederland</span>
+              <span class="msg-time">Gisteren</span>
+            </div>
+            <div class="msg-preview">Nieuwe patch voor het reserveportaal is live gegaan</div>
+          </div>
+        </div>
+        <div class="msg-item">
+          <div class="msg-avatar" style="background: linear-gradient(135deg, #064E3B, #10B981); font-size:16px;">🏥</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">NZR Coördinatoren</span>
+              <span class="msg-time">Ma</span>
+            </div>
+            <div class="msg-preview">Ingrid: "Vergader-uitnodiging Q2 planning is verstuurd"</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-header"><span class="section-title">📋 Directe berichten</span></div>
+      <div class="card" style="padding: 4px 12px;" onclick="showScreen('screen-chat')">
+        <div class="msg-item">
+          <div class="msg-avatar" style="background: linear-gradient(135deg, #374151, #6B7280);">👩‍💼</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">Charlotte de Schepper</span>
+              <span class="msg-time">08:30</span>
+            </div>
+            <div class="msg-preview">Bedankt voor je aanmelding — we nemen contact op voor...</div>
+          </div>
+          <div class="msg-unread"></div>
+        </div>
+        <div class="msg-item">
+          <div class="msg-avatar" style="background: linear-gradient(135deg, #374151, #6B7280);">👨‍✈️</div>
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-sender">Regio Coördinator</span>
+              <span class="msg-time">Gisteren</span>
+            </div>
+            <div class="msg-preview">Je beschikbaarheidsindicatie is bijgewerkt. Volgende stap...</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="showScreen('screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="showScreen('screen-reserves')"><div class="nav-icon">👥</div><div class="nav-label">Reserves</div></div>
+      <div class="nav-item active"><div class="nav-icon">💬</div><div class="nav-label">Berichten</div></div>
+      <div class="nav-item" onclick="showScreen('screen-profile')"><div class="nav-icon">👤</div><div class="nav-label">Profiel</div></div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ CHAT SCREEN ════════════════════════════════ -->
+  <div class="screen" id="screen-chat" style="overflow: hidden;">
+    <div class="chat-header">
+      <span class="back-btn" onclick="showScreen('screen-messages')">‹</span>
+      <div class="chat-avatar">🏛️</div>
+      <div class="chat-info">
+        <div class="chat-name">SES Coördinatie</div>
+        <div class="chat-status-text">● Online</div>
+      </div>
+      <div class="icon-btn" style="margin-left: auto;">ℹ️</div>
+    </div>
+    <div class="messages-area">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <span style="font-size: 11px; color: var(--muted); background: var(--card); padding: 4px 12px; border-radius: 10px;">Vandaag, 09:00</span>
+      </div>
+      <div class="bubble-time">SES Coördinatie · 09:00</div>
+      <div class="message-bubble bubble-ses">Goedemorgen. Er is een nieuwe crisisoefening gepland voor regio Amsterdam. Kun jij deelnemen op 15 april?</div>
+      <div style="margin-top: 12px;"></div>
+      <div class="bubble-time right">Jij · 09:14</div>
+      <div class="message-bubble bubble-user">Ja, 15 april kan ik. Wat is de locatie en duur?</div>
+      <div style="margin-top: 12px;"></div>
+      <div class="bubble-time">SES Coördinatie · 09:16</div>
+      <div class="message-bubble bubble-ses">Geweldig! Locatie: Amsterdam Noord, Buikslotermeerplein. Duur: 08:00–17:00. Je ontvangt een bevestiging per e-mail en een kalenderuitnodiging.</div>
+      <div style="margin-top: 12px;"></div>
+      <div class="bubble-time">SES Coördinatie · 09:17</div>
+      <div class="message-bubble bubble-ses">📎 <span style="color: var(--blue-light); text-decoration: underline;">Oefenscenario_Ketenlogistiek_2025.pdf</span></div>
+      <div style="margin-top: 12px;"></div>
+      <div class="bubble-time right">Jij · 09:22</div>
+      <div class="message-bubble bubble-user">Perfect, bevestigd. Tot de 15e!</div>
+      <div style="margin-top: 12px;"></div>
+      <div class="bubble-time">SES Coördinatie · 09:41</div>
+      <div class="message-bubble bubble-ses">Er is ook een dringende oproep binnengekomen voor morgen. Heb je de notificatie gezien?</div>
+    </div>
+    <div class="chat-input-row">
+      <input class="input" placeholder="Typ een bericht..." style="font-size: 13px;">
+      <button class="send-btn">➤</button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ ACTIVATION SCREEN ════════════════════════ -->
+  <div class="screen" id="screen-activation">
+    <div class="status-bar" style="padding-top: 14px;"><span>09:41</span><div class="status-icons"><span>●●●</span><span>🔋</span></div></div>
+    <div class="scroll-area" style="padding-top: 0;">
+
+      <div style="text-align: center; padding: 30px 0 24px;">
+        <div class="activation-pulse">
+          <span class="activation-icon">🔴</span>
+        </div>
+        <div style="font-size: 12px; color: #F87171; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 8px;">Actieve oproep</div>
+        <div class="h1" style="font-size: 22px; margin-bottom: 8px;">Logistieke inzet<br>Amsterdam-Amstelland</div>
+        <div class="body" style="font-size: 13px;">Uitgegeven door SES Oproepcentrum · 09 april 2026, 08:45</div>
+      </div>
+
+      <div class="card" style="border-color: rgba(239,68,68,0.2);">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div>
+            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Type inzet</div>
+            <div style="font-size: 13px; color: var(--white); font-weight: 500;">Logistieke coördinatie</div>
+          </div>
+          <div>
+            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Aanvang</div>
+            <div style="font-size: 13px; color: var(--white); font-weight: 500;">10 april, 08:00</div>
+          </div>
+          <div>
+            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Duur verwacht</div>
+            <div style="font-size: 13px; color: var(--white); font-weight: 500;">3–5 dagen</div>
+          </div>
+          <div>
+            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Benodigd</div>
+            <div style="font-size: 13px; color: #F87171; font-weight: 600;">12 reservisten</div>
+          </div>
+          <div style="grid-column: 1/-1;">
+            <div style="font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Locatie</div>
+            <div style="font-size: 13px; color: var(--white); font-weight: 500;">Logistiek centrum De Aker, Amsterdam Nieuw-West</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="h3" style="margin-bottom: 8px;">Situatiebeschrijving</div>
+        <div class="body" style="font-size: 13px;">Na het uitvallen van twee regionale distributiecentra is aanvullende logistieke coördinatiecapaciteit nodig. Taken omvatten: voorraadbeheer, transportcoördinatie en communicatie met civiele partners.</div>
+      </div>
+
+      <div class="card">
+        <div class="h3" style="margin-bottom: 10px;">Aanmeldingen</div>
+        <div class="progress-bar" style="height: 6px;">
+          <div class="progress-fill" style="width: 58%; background: var(--amber-light);"></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; margin-top: 8px;">
+          <span style="font-size: 12px; color: var(--muted);">7 van 12 bevestigd</span>
+          <span style="font-size: 12px; color: var(--amber);">5 plekken vrij</span>
+        </div>
+        <div style="display: flex; gap: -8px; margin-top: 12px;">
+          <div style="width:28px;height:28px;border-radius:50%;background:#1E3F6B;border:2px solid var(--navy);display:flex;align-items:center;justify-content:center;font-size:12px;">👤</div>
+          <div style="width:28px;height:28px;border-radius:50%;background:#1E3F6B;border:2px solid var(--navy);margin-left:-6px;display:flex;align-items:center;justify-content:center;font-size:12px;">👤</div>
+          <div style="width:28px;height:28px;border-radius:50%;background:#1E3F6B;border:2px solid var(--navy);margin-left:-6px;display:flex;align-items:center;justify-content:center;font-size:12px;">👤</div>
+          <div style="width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,0.05);border:2px dashed rgba(255,255,255,0.2);margin-left:-6px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);">+4</div>
+        </div>
+      </div>
+
+      <button class="btn btn-danger" onclick="confirmActivation()">✓ Ik meld mij aan</button>
+      <button class="btn btn-secondary" onclick="showScreen('screen-home')">Niet beschikbaar</button>
+      <button class="btn btn-secondary" onclick="showScreen('screen-home')">← Terug</button>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════ PROFILE SCREEN ════════════════════════════ -->
+  <div class="screen" id="screen-profile">
+    <div class="status-bar"><span>09:41</span><div class="status-icons"><span>●●●</span><span>🔋</span></div></div>
+    <div class="scroll-area" style="padding-top: 4px;">
+      <div class="ses-header">
+        <div class="h1" style="font-size: 20px;">Mijn Profiel</div>
+        <div class="icon-btn">✏️</div>
+      </div>
+
+      <!-- AVATAR -->
+      <div style="text-align: center; padding: 10px 0 24px;">
+        <div style="width: 72px; height: 72px; background: linear-gradient(135deg, #1E3F6B, #2563EB); border-radius: 22px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; border: 3px solid rgba(37,99,235,0.4);">👤</div>
+        <div style="font-size: 18px; font-weight: 600; color: var(--white);">G.A.A. Siebesma</div>
+        <div style="font-size: 13px; color: var(--muted); margin: 4px 0 10px;">Logistiek Reservist · Amsterdam</div>
+        <div style="display: flex; justify-content: center; gap: 8px;">
+          <span class="pill logistics">🚚 Logistiek</span>
+          <span class="pill active-status">● Beschikbaar</span>
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-value">3</div>
+          <div class="stat-label">Inzetten</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">18u</div>
+          <div class="stat-label">Training</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value">2024</div>
+          <div class="stat-label">Lid sinds</div>
+        </div>
+      </div>
+
+      <div class="section-header"><span class="section-title">Beschikbaarheid</span></div>
+      <div class="card">
+        <div class="profile-item" style="padding: 8px 0; border-bottom: 1px solid var(--border);">
+          <div class="profile-item-left">
+            <div class="profile-item-icon">📅</div>
+            <div>
+              <div class="profile-item-text">Beschikbare periodes</div>
+              <div class="profile-item-sub">Beheer uw beschikbaarheid</div>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="profile-item" style="padding: 8px 0;">
+          <div class="profile-item-left">
+            <div class="profile-item-icon">📍</div>
+            <div>
+              <div class="profile-item-text">Regio voorkeur</div>
+              <div class="profile-item-sub">Amsterdam · Noord-Holland</div>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+      </div>
+
+      <div class="section-header"><span class="section-title">Competenties & certificaten</span></div>
+      <div class="card">
+        <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+          <span class="pill logistics">Supply Chain Management</span>
+          <span class="pill logistics">3PL Coördinatie</span>
+          <span class="pill all">BHV</span>
+          <span class="pill all">Rijbewijs C</span>
+          <span class="pill logistics">Crisislogistiek</span>
+          <span style="padding: 3px 10px; border-radius: 20px; font-size: 11px; background: rgba(255,255,255,0.05); color: var(--muted); border: 1px dashed rgba(255,255,255,0.15); cursor: pointer;">+ Toevoegen</span>
+        </div>
+      </div>
+
+      <div class="section-header"><span class="section-title">Instellingen</span></div>
+      <div class="card" style="padding: 4px 0 4px 16px;">
+        <div class="profile-item">
+          <div class="profile-item-left">
+            <div class="profile-item-icon">🔔</div>
+            <div><div class="profile-item-text">Meldingen</div></div>
+          </div><span class="chevron">›</span>
+        </div>
+        <div class="profile-item">
+          <div class="profile-item-left">
+            <div class="profile-item-icon">🔒</div>
+            <div><div class="profile-item-text">Privacy & Veiligheid</div></div>
+          </div><span class="chevron">›</span>
+        </div>
+        <div class="profile-item">
+          <div class="profile-item-left">
+            <div class="profile-item-icon">📄</div>
+            <div><div class="profile-item-text">Documenten & Overeenkomsten</div></div>
+          </div><span class="chevron">›</span>
+        </div>
+        <div class="profile-item" style="border: none;">
+          <div class="profile-item-left">
+            <div class="profile-item-icon">❓</div>
+            <div><div class="profile-item-text">Hulp & Contact SES</div></div>
+          </div><span class="chevron">›</span>
+        </div>
+      </div>
+
+      <div style="text-align: center; padding: 16px 0 8px;">
+        <div style="font-size: 11px; color: var(--muted);">SES Reserve App v1.0 · Stichting Extra Samen</div>
+        <div style="font-size: 11px; color: #1B4F8A; margin-top: 4px;">Uitloggen</div>
+      </div>
+
+    </div>
+    <div class="nav-bar">
+      <div class="nav-item" onclick="showScreen('screen-home')"><div class="nav-icon">🏠</div><div class="nav-label">Home</div></div>
+      <div class="nav-item" onclick="showScreen('screen-reserves')"><div class="nav-icon">👥</div><div class="nav-label">Reserves</div></div>
+      <div class="nav-item" onclick="showScreen('screen-messages')"><div class="nav-icon">💬</div><div class="nav-label">Berichten</div></div>
+      <div class="nav-item active"><div class="nav-icon">👤</div><div class="nav-label">Profiel</div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- DESKTOP SIDEBAR -->
+<div style="max-width: 280px; margin-left: 32px; display: flex; flex-direction: column; gap: 20px;">
+  <div>
+    <div style="font-family: 'DM Sans', sans-serif; font-size: 22px; font-weight: 600; color: white; margin-bottom: 4px;">SES Reserve App</div>
+    <div style="font-size: 13px; color: #64748B; line-height: 1.6;">Platform voor de burgerreserves van Stichting Extra Samen. Tap door de schermen om de app te verkennen.</div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px;">
+    <div onclick="showScreen('screen-home')" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 16px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: #94A3B8; font-size: 13px; display: flex; align-items: center; gap: 10px;">🏠 <span>Home — dashboard</span></div>
+    <div onclick="showScreen('screen-reserves')" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 16px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: #94A3B8; font-size: 13px; display: flex; align-items: center; gap: 10px;">👥 <span>Reservekorpsen — overzicht</span></div>
+    <div onclick="showScreen('screen-messages')" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 16px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: #94A3B8; font-size: 13px; display: flex; align-items: center; gap: 10px;">💬 <span>Berichten — communicatie</span></div>
+    <div onclick="showScreen('screen-activation')" style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2); border-radius: 12px; padding: 12px 16px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: #F87171; font-size: 13px; display: flex; align-items: center; gap: 10px;">🔴 <span>Crisis activatie — oproep</span></div>
+    <div onclick="showScreen('screen-profile')" style="background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px 16px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: #94A3B8; font-size: 13px; display: flex; align-items: center; gap: 10px;">👤 <span>Profiel — reservist</span></div>
+  </div>
+  <div style="font-family: 'DM Sans', sans-serif; font-size: 11px; color: #334155; line-height: 1.7;">
+    Drie reservekorpsen: Zorg · Logistiek · IT<br>
+    Peacetime én crisis modus<br>
+    Push-oproepen met één-tap aanmelding<br>
+    Beschikbaarheidsbeheer<br>
+    Competentie & certificaatregistratie<br>
+    Groeps- en directe messaging<br>
+    Regio-gebaseerde coördinatie
+  </div>
+</div>
+
+<script>
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function toggleAvail() {
+    const t = document.getElementById('avail-toggle');
+    t.classList.toggle('off');
+  }
+
+  function confirmActivation() {
+    alert('✓ Aanmelding bevestigd. SES neemt contact met u op.');
+    showScreen('screen-home');
+  }
+</script>
+</body>
+</html>
